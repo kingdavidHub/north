@@ -31,6 +31,10 @@ export class User {
   @Column({ type: "boolean", default: true })
   isActive: boolean;
 
+  // Avatar
+  @Column({ type: "varchar", nullable: true })
+  avatar: string | null;
+
   // Timestamps
   @CreateDateColumn({ type: "timestamp" })
   createdAt: Date;

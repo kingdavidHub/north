@@ -44,6 +44,7 @@ Run from the repo root:
 yarn dev:api        # start with hot reload
 yarn typecheck:api  # check types
 yarn build:api      # compile to dist/
+yarn workspace @north/api db:generate  # create a migration from entity changes
 yarn workspace @north/api db:migrate   # apply migrations
 yarn workspace @north/api db:revert    # undo the last migration
 ```
@@ -65,9 +66,15 @@ Errors use a consistent shape:
 
 - Entities live in `src/database/entities/` and are registered in
   `src/database/data-source.ts`.
-- `synchronize` is intentionally disabled. Add a migration under
-  `src/database/migrations/` for every schema change, then run
-  `yarn db:migrate`.
+- `synchronize` is intentionally disabled. After changing an entity:
+
+  ```bash
+  yarn workspace @north/api db:generate  # writes <timestamp>-Migration.ts
+  yarn workspace @north/api db:migrate   # applies it
+  ```
+
+  Rename the generated migration file and class to describe the change
+  (for example `...-add-user-avatar.ts`).
 - The dev and migration scripts use `tsx`. Entity columns declare explicit
   types because `tsx` does not emit TypeORM's decorator metadata.
 

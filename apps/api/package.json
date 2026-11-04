@@ -9,6 +9,7 @@
     "build": "yarn clean && tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "db:generate": "NODE_OPTIONS='--import tsx' typeorm migration:generate src/database/migrations/Migration -d src/database/data-source.ts -p",
     "db:migrate": "tsx src/database/migrate.ts",
     "db:revert": "tsx src/database/migrate.ts revert"
   },
