@@ -5,8 +5,12 @@
     "rootDir": "src",
     "outDir": "dist",
     "strict": true,
+    "strictPropertyInitialization": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false,
     "types": ["node"]
   },
   "include": ["src/**/*.ts"]
