@@ -9,10 +9,10 @@ async function main(): Promise<void> {
   try {
     if (process.argv[2] === "revert") {
       await AppDataSource.undoLastMigration();
-      logger.log("Reverted the last migration.");
+      logger.info("Reverted the last migration.");
     } else {
       const applied = await AppDataSource.runMigrations();
-      logger.log(`Applied ${applied.length} migration(s).`);
+      logger.info(`Applied ${applied.length} migration(s).`);
     }
   } finally {
     await AppDataSource.destroy();
@@ -20,6 +20,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  logger.error("Migration failed:", error);
+  logger.error({ err: error }, "Migration failed");
   process.exit(1);
 });

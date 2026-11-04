@@ -54,7 +54,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     return;
   }
 
-  logger.error(`${req.method} ${req.originalUrl} failed:`, error);
+  logger.error({ err: error, method: req.method, url: req.originalUrl }, "Request failed");
 
   res.status(500).json({
     error: {

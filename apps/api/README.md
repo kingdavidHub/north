@@ -9,7 +9,7 @@ src/
 ├── app.ts          # Express app: middleware, routes, 404, error handler
 ├── server.ts       # Connects to the database and starts the HTTP server
 ├── errors.ts       # AppError (HTTP status + message)
-├── logger.ts       # Coloured LOG/RUN/WARN/ERROR console output
+├── logger.ts       # Pino logger
 ├── middleware.ts   # Not-found and global error handling
 ├── database/
 │   ├── data-source.ts   # TypeORM DataSource (entities + migrations)
@@ -65,20 +65,16 @@ Errors use a consistent shape:
 
 ## Logging
 
-Use the logger from `src/logger.ts` instead of `console.*`:
+Logging uses [Pino](https://getpino.io). Development output is pretty-printed
+and coloured by `pino-pretty`; production writes JSON.
 
 ```ts
 import { logger } from "./logger";
 
-logger.log("Database connected.");
-logger.run("North API running at http://localhost:4000");
+logger.info("Database connected.");
 logger.warn("...");
-logger.error("...");
+logger.error({ err: error }, "Request failed");
 ```
-
-Each line gets a coloured level label: `LOG:` yellow, `RUN:` green, `WARN:`
-bright yellow and `ERROR:` red. Colour is disabled automatically when output
-is piped or `NO_COLOR` is set.
 
 ## Database
 
