@@ -1,7 +1,10 @@
 import type { RequestHandler } from "express";
-import { getHealthStatus } from "../services/index.ts";
 
 /** `GET /health` — liveness probe. */
 export const getHealth: RequestHandler = (_req, res) => {
-  res.json(getHealthStatus());
+  res.json({
+    status: "ok",
+    service: "north-api",
+    timestamp: new Date().toISOString(),
+  });
 };

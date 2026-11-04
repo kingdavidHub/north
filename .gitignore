@@ -37,11 +37,9 @@ yarn-error.*
 
 # local tooling (MCP config, Basalt preview injection)
 .mcp.json
+.neon
 apps/mobile/.basalt/
 apps/mobile/babel.config.js
-
-# Prisma generated client
-apps/api/src/generated/
 
 # typescript
 *.tsbuildinfo

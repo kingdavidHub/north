@@ -1,16 +1,16 @@
 import type { RequestHandler } from "express";
-import { validateUserPayload } from "../services/index.ts";
+import { validateUserPayload } from "./users.service";
 
 /**
- * `POST /users/validate` — validates an untrusted user payload.
+ * `POST /users/validate` — checks a user payload against the shared schema.
  *
- * The controller stays thin: validation lives in the service layer and any
- * failure is handled by the global error handler.
+ * Validation lives in the service; a ZodError is handled by the error
+ * middleware and returned as a 422 response.
  */
 export const validateUser: RequestHandler = (req, res) => {
   const user = validateUserPayload(req.body);
 
-  res.status(200).json({
+  res.json({
     message: "User data is valid",
     user,
   });

@@ -1,17 +1,9 @@
 import cors from "cors";
 import express, { type Express } from "express";
-import { errorHandler, notFoundHandler } from "./middlewares/index.ts";
-import { router } from "./routes/index.ts";
+import { errorHandler, notFoundHandler } from "./middleware";
+import { apiRouter } from "./modules/index";
 
-/**
- * Builds the Express application.
- *
- * Order matters:
- * 1. Global middleware (CORS, body parsing).
- * 2. Feature routes.
- * 3. Root-level not-found fallback.
- * 4. Global error handler — always last.
- */
+/** Builds the Express app: middleware, routes, 404, then the error handler. */
 export function createApp(): Express {
   const app = express();
 
@@ -19,9 +11,8 @@ export function createApp(): Express {
 
   app.use(cors());
   app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
 
-  app.use(router);
+  app.use(apiRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { validateUser } from "../controllers/index.ts";
+import { validateUser } from "./users.controller";
 
-export const userRouter = Router();
+export const usersRouter = Router();
 
-userRouter.post("/validate", validateUser);
+usersRouter.post("/validate", validateUser);
