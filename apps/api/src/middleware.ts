@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { AppError } from "./errors";
+import { logger } from "./logger";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -53,7 +54,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     return;
   }
 
-  console.error(`[north-api] ${req.method} ${req.originalUrl} failed:`, error);
+  logger.error(`${req.method} ${req.originalUrl} failed:`, error);
 
   res.status(500).json({
     error: {
