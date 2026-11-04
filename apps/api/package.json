@@ -4,13 +4,13 @@
   "private": true,
   "main": "dist/server.js",
   "scripts": {
-    "dev": "node --watch -r ts-node/register/transpile-only src/server.ts",
+    "dev": "tsx watch src/server.ts",
     "clean": "rm -rf dist",
     "build": "yarn clean && tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "ts-node src/database/migrate.ts",
-    "db:revert": "ts-node src/database/migrate.ts revert"
+    "db:migrate": "tsx src/database/migrate.ts",
+    "db:revert": "tsx src/database/migrate.ts revert"
   },
   "dependencies": {
     "@north/shared": "1.0.0",
@@ -26,7 +26,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8",
-    "ts-node": "10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.8.0"
   }
 }

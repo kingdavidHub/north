@@ -68,9 +68,8 @@ Errors use a consistent shape:
 - `synchronize` is intentionally disabled. Add a migration under
   `src/database/migrations/` for every schema change, then run
   `yarn db:migrate`.
-- The dev and migration scripts use `ts-node` because TypeORM needs
-  TypeScript's decorator metadata. esbuild-based runners such as `tsx` do
-  not emit it.
+- The dev and migration scripts use `tsx`. Entity columns declare explicit
+  types because `tsx` does not emit TypeORM's decorator metadata.
 
 To add a feature: create `src/modules/<name>/` with a `*.routes.ts` and
 `*.controller.ts`, add an `index.ts`, then mount the router in
