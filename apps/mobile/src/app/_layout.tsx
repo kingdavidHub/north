@@ -13,6 +13,8 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ProvisioningProvider, useProvisioning } from "@/lib/provisioning";
+
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 
 if (!publishableKey) {
@@ -26,6 +28,7 @@ SplashScreen.setOptions({ duration: 300, fade: true });
 
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();
+  const { isPending } = useProvisioning();
 
   useEffect(() => {
     if (isLoaded) {
@@ -38,6 +41,12 @@ function RootNavigator() {
     return null;
   }
 
+  // A signed-in user whose local profile is still being created stays on the
+  // auth screens, so a failed attempt can show its error instead of dropping
+  // them into the app without a profile.
+  const showTabs = !!isSignedIn && !isPending;
+  const showAuth = !isSignedIn || isPending;
+
   return (
     <View style={{ flex: 1, backgroundColor: "#111413" }}>
       <Stack
@@ -47,10 +56,10 @@ function RootNavigator() {
           animation: "fade"
         }}
       >
-        <Stack.Protected guard={!!isSignedIn}>
+        <Stack.Protected guard={showTabs}>
           <Stack.Screen name="(tabs)" />
         </Stack.Protected>
-        <Stack.Protected guard={!isSignedIn}>
+        <Stack.Protected guard={showAuth}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
@@ -73,7 +82,9 @@ export default function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <SafeAreaProvider style={{ flex: 1, backgroundColor: "#111413" }}>
-        <RootNavigator />
+        <ProvisioningProvider>
+          <RootNavigator />
+        </ProvisioningProvider>
       </SafeAreaProvider>
     </ClerkProvider>
   );

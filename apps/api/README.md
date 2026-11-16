@@ -55,6 +55,7 @@ yarn workspace @north/api db:revert    # undo the last migration
 | Method | Path               | Description                    |
 | ------ | ------------------ | ------------------------------ |
 | GET    | `/health`          | Liveness check                 |
+| POST   | `/users`           | Create the authenticated user  |
 | POST   | `/users/validate`  | Validate a user payload        |
 
 Errors use a consistent shape:
@@ -62,6 +63,34 @@ Errors use a consistent shape:
 ```json
 { "error": { "code": "NOT_FOUND", "message": "Route GET /nope was not found." } }
 ```
+
+## Authentication
+
+`POST /users` requires a Clerk session token:
+
+```bash
+curl -X POST http://localhost:4000/users \
+  -H "Authorization: Bearer <clerk-session-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"David","lastName":"Igbayilola"}'
+```
+
+The API verifies the token with `@clerk/backend` and uses the token's `sub`
+claim as `clerkId`; the body cannot override it. The email address is read
+from the Clerk Backend API (`primaryEmailAddress`, falling back to a verified
+address) rather than the request body, so a caller cannot register under an
+address they do not own. A successful create returns `201` with the saved user.
+
+| Status | Code            | Meaning                                            |
+| ------ | --------------- | -------------------------------------------------- |
+| 401    | `UNAUTHORIZED`  | Missing, invalid or expired Clerk token            |
+| 409    | `USER_EXISTS`   | This Clerk account already has a local profile      |
+| 409    | `EMAIL_IN_USE`  | Another account already uses this email address     |
+| 422    | `UNPROCESSABLE_ENTITY` | Body or Clerk profile is missing required data |
+| 503    | `SERVICE_UNAVAILABLE`  | Clerk could not be reached; retry the request  |
+
+Clients can treat `USER_EXISTS` as "already provisioned" (safe after a retry)
+and should surface `EMAIL_IN_USE` to the user.
 
 ## Logging
 

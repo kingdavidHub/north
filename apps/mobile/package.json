@@ -28,6 +28,7 @@
     "@react-native-vector-icons/octicons": "22.0.0",
     "@react-native-vector-icons/simple-line-icons": "14.0.0",
     "@react-native-vector-icons/zocial": "14.0.0",
+    "axios": "^1.21.0",
     "expo": "~58.0.14",
     "expo-constants": "~58.0.12",
     "expo-device": "~58.0.5",

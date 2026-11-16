@@ -1,4 +1,4 @@
-import { useSignUp } from "@clerk/expo";
+import { useAuth, useSignUp } from "@clerk/expo";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Alert, Pressable, Text, View } from "react-native";
 import { z } from "zod";
 
+import { ApiError, createUser, USER_EXISTS_CODE } from "@/api";
 import { AuthFooter } from "@/components/auth/auth-footer";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { BrandMark } from "@/components/auth/brand-mark";
@@ -20,13 +21,18 @@ import {
   splitFullName,
   toE164PhoneNumber,
 } from "@/lib/phone";
+import { useProvisioning } from "@/lib/provisioning";
 
 const signUpSchema = z.object({
   name: z
     .string()
     .trim()
     .min(2, "Enter your full name")
-    .max(100, "That name is a little too long"),
+    .max(100, "That name is a little too long")
+    .refine(
+      (value) => value.split(/\s+/).filter(Boolean).length >= 2,
+      "Enter your first and last name",
+    ),
   email: z
     .string()
     .trim()
@@ -53,6 +59,7 @@ type SignUpValues = z.infer<typeof signUpSchema>;
 type VerificationTarget = "email" | "phone";
 
 export default function SignUpScreen() {
+  const { getToken } = useAuth();
   const { signUp, errors: clerkErrors, fetchStatus } = useSignUp();
   const [step, setStep] = useState<"form" | "verify">("form");
   const [emailCode, setEmailCode] = useState("");
@@ -64,10 +71,13 @@ export default function SignUpScreen() {
     useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [isProvisioning, setIsProvisioning] = useState(false);
+  const provisioning = useProvisioning();
 
   const {
     control,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
@@ -81,15 +91,88 @@ export default function SignUpScreen() {
     mode: "onTouched",
   });
 
+  /**
+   * Saves the local profile using the freshly activated Clerk session.
+   *
+   * Returns true when the profile exists — created now, or already created by
+   * an earlier attempt.
+   */
+  const provisionLocalUser = async (): Promise<boolean> => {
+    const token = await getToken();
+
+    if (!token) {
+      provisioning.fail("Your session is not ready yet. Please try again.");
+      return false;
+    }
+
+    const values = getValues();
+    const { firstName, lastName } = splitFullName(values.name);
+
+    try {
+      await createUser(
+        {
+          firstName: firstName ?? values.name.trim(),
+          lastName: lastName ?? "",
+        },
+        token,
+      );
+
+      return true;
+    } catch (error) {
+      // The API distinguishes "already provisioned" from a real conflict, so
+      // only the former is safe to continue past. An email owned by another
+      // account is surfaced to the user instead of being swallowed.
+      if (error instanceof ApiError && error.code === USER_EXISTS_CODE) {
+        return true;
+      }
+
+      provisioning.fail(
+        error instanceof ApiError
+          ? error.message
+          : "We couldn't save your account. Please try again.",
+      );
+
+      return false;
+    }
+  };
+
+  const provisionAndEnter = async () => {
+    setIsProvisioning(true);
+    const provisioned = await provisionLocalUser();
+    setIsProvisioning(false);
+
+    if (!provisioned) {
+      // The Clerk session is live but the local profile is not. Return to the
+      // form so the error and retry button stay visible.
+      setStep("form");
+      return;
+    }
+
+    provisioning.complete();
+    router.replace("/(tabs)");
+  };
+
   const finishSignUp = async () => {
+    // Mark provisioning as pending before finalize() activates the session.
+    // The root navigator keeps the auth screens mounted until complete(), so
+    // a provisioning failure is visible instead of dropping the user into the
+    // app without a profile.
+    provisioning.begin();
+
     const { error } = await signUp.finalize();
 
     if (error) {
+      provisioning.complete();
       setFormError(getClerkErrorMessage(error));
       return;
     }
 
-    router.replace("/(tabs)");
+    await provisionAndEnter();
+  };
+
+  const retryProvisioning = async () => {
+    provisioning.begin();
+    await provisionAndEnter();
   };
 
   const completeSignUpIfReady = async () => {
@@ -619,11 +702,23 @@ export default function SignUpScreen() {
         </Text>
       ) : null}
 
+      {provisioning.error ? (
+        <Text className="mt-4 font-inter-regular text-[13px] leading-5 text-north-danger">
+          {provisioning.error}
+        </Text>
+      ) : null}
+
       <View className="mt-6">
         <PrimaryButton
-          label="Create account"
-          onPress={handleSubmit(onSubmit)}
-          loading={isBusy}
+          label={provisioning.error ? "Retry setup" : "Create account"}
+          onPress={
+            provisioning.error
+              ? () => {
+                  void retryProvisioning();
+                }
+              : handleSubmit(onSubmit)
+          }
+          loading={isBusy || isProvisioning}
         />
       </View>
 
